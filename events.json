@@ -47,7 +47,12 @@
         "04-menu.webp",
         "03-ice-tongs.webp",
         "05-kitchen.webp"
-      ]
+      ],
+      "video": {
+        "src": "/videos/supper-recap.mp4",
+        "poster": "/videos/supper-recap.webp",
+        "title": "Highlights from A Nice Cubes Supper"
+      }
     }
   ],
   "backdrop": [

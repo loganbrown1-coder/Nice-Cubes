@@ -801,6 +801,16 @@ if (lightbox && typeof lightbox.showModal === 'function') {
   }
 })();
 
+// Gallery video: the big play button starts it (with sound); native controls take over after that.
+document.querySelectorAll('.video-card').forEach((card) => {
+  const video = card.querySelector('video');
+  const play = card.querySelector('.video-card__play');
+  if (!video || !play) return;
+  play.addEventListener('click', () => video.play().catch(() => {}));
+  video.addEventListener('play', () => { play.hidden = true; });
+  video.addEventListener('ended', () => { play.hidden = false; });
+});
+
 // Scroll reveal: adds .reveal up front then .is-visible the first time each element scrolls
 // into view (once each). Skipped entirely for reduced motion or missing IntersectionObserver
 // support, and for a page where JS never runs, so elements just show in their normal state.

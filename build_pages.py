@@ -280,10 +280,22 @@ def recap_html(ev):
     title = ev['title'].rstrip('.')
     label = esc(ev.get('label', 'Past event'))
     paras = ''.join(f'      <p class="lede">{esc(t)}</p>\n' for t in ev.get('recap', ev.get('description', [])))
-    if photos:
+    video = ev.get('video')
+    if photos or video:
         def size_attrs(size):
             return f' width="{size[0]}" height="{size[1]}"' if size else ''
-        items = ''.join(
+        video_item = ''
+        if video:
+            vt = esc(video.get('title', ev['title']))
+            video_item = (
+                '        <li class="gallery__item gallery__item--video"><div class="video-card">'
+                f'<video class="video-card__video" controls playsinline preload="none" poster="{esc(video["poster"])}" '
+                f'aria-label="{vt}"><source src="{esc(video["src"])}" type="video/mp4"></video>'
+                f'<button class="video-card__play" type="button" aria-label="Play video: {vt}">'
+                '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'
+                '</button></div></li>\n'
+            )
+        items = video_item + ''.join(
             f'        <li class="gallery__item"><button class="gallery__btn" type="button" data-full="{esc(src)}" data-alt="{esc(alt)}" '
             f'aria-label="View photo {i} of {len(photos)} larger"><img src="{esc(src)}" alt="{esc(alt)}"{size_attrs(size)} loading="lazy" decoding="async"></button></li>\n'
             for i, (src, alt, size) in enumerate(photos, 1)
