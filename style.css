@@ -298,7 +298,7 @@ img { max-width: 100%; display: block; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(100vw, 140vh);
+  width: min(76vw, 108vh);
   aspect-ratio: 1440 / 907;
   transform: translate(-50%, -50%);
 }
@@ -313,15 +313,15 @@ img { max-width: 100%; display: block; }
   left: 0;
   width: calc(571 / 1440 * 100%);
   transform-origin: left bottom;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%);
-  mask-image: linear-gradient(to right, transparent 0, #000 9%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16%);
 }
 .clink__half--right {
   right: 0;
   width: calc(869 / 1440 * 100%);
   transform-origin: right bottom;
-  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 6%);
-  mask-image: linear-gradient(to left, transparent 0, #000 6%);
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 11%);
+  mask-image: linear-gradient(to left, transparent 0, #000 11%);
 }
 .clink__flash {
   position: absolute;
@@ -338,6 +338,10 @@ img { max-width: 100%; display: block; }
 .clink.is-playing .clink__half--left { animation: clink-left 1.9s both; }
 .clink.is-playing .clink__half--right { animation: clink-right 1.9s both; }
 .clink.is-playing .clink__flash { animation: clink-flash 0.55s ease-out 0.42s both; }
+
+@media (max-width: 700px) {
+  .clink__stage { width: min(92vw, 108vh); }
+}
 
 @keyframes clink-left {
   0% { transform: translate(-105%, 7%) rotate(-6deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
