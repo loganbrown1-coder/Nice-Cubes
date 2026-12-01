@@ -280,6 +280,51 @@ function playBuySign(link, done) {
   }, BUY_SWAP_MS + BUY_SIGN_HOLD_MS);
 }
 
+// Events button: two hands clink glasses across the screen, the page swaps at the moment of
+// contact, then the hands leave. The photos load quietly after the page does (or the moment the
+// button is hovered), and if they are not ready by the click the page just changes as normal.
+const CLINK_SWAP_MS = 480;
+const CLINK_TOTAL_MS = 1900;
+const clinkEl = document.getElementById('clink');
+const clinkImgs = clinkEl ? [...clinkEl.querySelectorAll('img[data-src]')] : [];
+const eventsNavLink = document.querySelector('.nav__events');
+let clinkSwapTimer = null;
+let clinkEndTimer = null;
+
+function loadClinkImages() {
+  clinkImgs.forEach((img) => {
+    if (!img.getAttribute('src')) img.src = img.dataset.src;
+  });
+}
+
+function clinkReady() {
+  return clinkImgs.length > 0 && clinkImgs.every((img) => img.complete && img.naturalWidth > 0);
+}
+
+function stopClink() {
+  clearTimeout(clinkSwapTimer);
+  clearTimeout(clinkEndTimer);
+  clinkSwapTimer = null;
+  clinkEndTimer = null;
+  if (clinkEl) clinkEl.classList.remove('is-playing');
+}
+
+function playClink(done) {
+  stopClink();
+  void clinkEl.offsetWidth;
+  clinkEl.classList.add('is-playing');
+  clinkSwapTimer = setTimeout(() => {
+    clinkSwapTimer = null;
+    done();
+  }, CLINK_SWAP_MS);
+  clinkEndTimer = setTimeout(stopClink, CLINK_TOTAL_MS);
+}
+
+if (clinkEl && eventsNavLink) {
+  window.addEventListener('load', () => setTimeout(loadClinkImages, 1500));
+  ['pointerenter', 'focus', 'touchstart'].forEach((ev) => eventsNavLink.addEventListener(ev, loadClinkImages, { passive: true }));
+}
+
 function goTo(target) {
   if (target !== location.pathname + location.search + location.hash) history.pushState({}, '', target);
   route();
@@ -303,12 +348,22 @@ document.addEventListener('click', (e) => {
     if (link === buyLink) return;
     resetBuySign();
   }
+  if (clinkSwapTimer) {
+    if (link === eventsNavLink) return;
+    stopClink();
+  }
 
-  const animateBuy = link.classList.contains('nav__buy')
-    && pageFromPath() !== 'buy'
-    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const animateBuy = link.classList.contains('nav__buy') && pageFromPath() !== 'buy' && !reduceMotion;
   if (animateBuy) {
     playBuySign(link, () => goTo(target));
+    return;
+  }
+
+  const animateClink = link === eventsNavLink && pageFromPath() !== 'events' && !reduceMotion && clinkReady();
+  if (animateClink) {
+    playClink(() => goTo(target));
     return;
   }
 
@@ -317,6 +372,7 @@ document.addEventListener('click', (e) => {
 
 window.addEventListener('popstate', () => {
   if (buySwapTimer) resetBuySign();
+  if (clinkSwapTimer) stopClink();
   route();
 });
 route();
