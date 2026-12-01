@@ -247,7 +247,7 @@ window.addEventListener('hashchange', () => {
 // as soon as the sign has landed, and the sign (it lives in the persistent nav) stays up for
 // BUY_SIGN_HOLD_MS more, then folds away.
 const BUY_SWAP_MS = 1000;
-const BUY_SIGN_HOLD_MS = 4000;
+const BUY_SIGN_HOLD_MS = 3000;
 const BUY_LEAVE_MS = 400;
 let buySwapTimer = null;
 let buyHoldTimer = null;
