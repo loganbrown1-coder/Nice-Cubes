@@ -762,14 +762,31 @@ if (lightbox && typeof lightbox.showModal === 'function') {
 // slow connections (the poster frame shows instead, and the button is hidden).
 (function () {
   const videos = [...document.querySelectorAll('[data-bg-video]')];
-  const toggle = document.querySelector('.events-hero__toggle');
+  const toggle = document.querySelector('.events-hero__toggle:not(.events-hero__toggle--sound)');
+  const soundToggle = document.querySelector('.events-hero__toggle--sound');
   if (!videos.length || !('IntersectionObserver' in window)) return;
   const conn = navigator.connection || {};
   const stayStill =
     window.matchMedia('(prefers-reduced-motion: reduce)').matches || conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   if (stayStill) {
     if (toggle) toggle.hidden = true;
+    if (soundToggle) soundToggle.hidden = true;
     return;
+  }
+
+  // Browsers only let a video start with sound if the visitor asks, so these start muted and the
+  // sound button (for clips that have audio) turns it on.
+  const audible = videos.filter((v) => v.hasAttribute('data-has-audio'));
+  if (soundToggle) {
+    soundToggle.addEventListener('click', () => {
+      const on = soundToggle.getAttribute('aria-pressed') !== 'true';
+      audible.forEach((v) => {
+        v.muted = !on;
+        if (on) v.volume = 0.8;
+      });
+      soundToggle.setAttribute('aria-pressed', String(on));
+      soundToggle.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+    });
   }
 
   const onScreen = new Set();

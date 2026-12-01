@@ -371,13 +371,23 @@ def events_block(now=None):
 
     backdrop = data.get('backdrop', [])
     videos = ''.join(
-        f'      <video class="events-hero__video" data-bg-video muted loop playsinline preload="none" '
-        f'disablepictureinpicture disableremoteplayback tabindex="-1" poster="{esc(v["poster"])}">'
+        f'      <video class="events-hero__video" data-bg-video{" data-has-audio" if v.get("sound") else ""} muted loop playsinline preload="none" '
+        f'disablepictureinpicture disableremoteplayback tabindex="-1" poster="{esc(v["poster"])}"'
+        f'{" style=" + chr(34) + "object-position: " + esc(v["position"]) + chr(34) if v.get("position") else ""}>'
         f'<source src="{esc(v["video"])}" type="video/mp4"></video>\n'
         for v in backdrop
     )
+    sound_button = ''
+    if any(v.get('sound') for v in backdrop):
+        sound_button = (
+            '    <button class="events-hero__toggle events-hero__toggle--sound" type="button" aria-pressed="false" aria-label="Turn sound on">\n'
+            '      <svg class="events-hero__icon events-hero__icon--sound-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>\n'
+            '      <svg class="events-hero__icon events-hero__icon--sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>\n'
+            '    </button>\n'
+        )
     video_layers = (f'    <div class="events-hero__videos" aria-hidden="true">\n{videos}    </div>\n'
                     '    <div class="events-hero__scrim"></div>\n'
+                    + sound_button +
                     '    <button class="events-hero__toggle" type="button" aria-pressed="false" aria-label="Pause background video">\n'
                     '      <svg class="events-hero__icon events-hero__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>\n'
                     '      <svg class="events-hero__icon events-hero__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>\n'

@@ -57,8 +57,10 @@
   ],
   "backdrop": [
     {
-      "video": "/videos/supper-table-1.mp4",
-      "poster": "/videos/supper-table-1.webp"
+      "video": "/videos/supper-plating.mp4",
+      "poster": "/videos/supper-plating.webp",
+      "sound": true,
+      "position": "center 62%"
     },
     {
       "video": "/videos/supper-table-2.mp4",
