@@ -1039,10 +1039,6 @@ img { max-width: 100%; display: block; }
 .events-hero__toggle[hidden] { display: none; }
 .events-hero__toggle:hover { background: rgba(240, 237, 227, 0.2); }
 .events-hero__toggle:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
-.events-hero__toggle--sound { right: calc(clamp(1rem, 3vw, 1.5rem) + 44px + 0.6rem); }
-.events-hero__icon--sound-on { display: none; }
-.events-hero__toggle[aria-pressed="true"] .events-hero__icon--sound-off { display: none; }
-.events-hero__toggle[aria-pressed="true"] .events-hero__icon--sound-on { display: block; }
 .events-hero__icon { width: 20px; height: 20px; }
 .events-hero__icon--play { display: none; }
 .events-hero__toggle[aria-pressed="true"] .events-hero__icon--pause { display: none; }
