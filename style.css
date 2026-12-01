@@ -748,6 +748,9 @@ img { max-width: 100%; display: block; }
 .flavours {
   padding: clamp(3rem, 7vw, 5rem) clamp(1.25rem, 4vw, 3rem);
   text-align: center;
+  /* the cards wait 48px off to the right before sliding in; without this the page can be dragged sideways */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .flavour-grid {
