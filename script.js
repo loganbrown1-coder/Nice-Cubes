@@ -778,4 +778,5 @@ if (lightbox && typeof lightbox.showModal === 'function') {
   initScrollReveal(document.querySelectorAll('.principles li'));
   initScrollReveal(document.querySelectorAll('.member-teaser__inner'));
   initScrollReveal(document.querySelectorAll('.gallery__item'));
+  initScrollReveal(document.querySelectorAll('.last-event__item'));
 })();

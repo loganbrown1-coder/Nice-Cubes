@@ -35,6 +35,18 @@
       "cue": "Come playful. Bring a little spice.",
       "recap": [
         "Our first launch event: an intimate supper at Palm 2 in East London, with food by Oliver Wilson and friends, carefully made drinks, flavoured ice and a room full of nice people."
+      ],
+      "photo_alts": {
+        "01-long-table.webp": "Guests talking and laughing around the long candlelit table at the Nice Cubes Supper",
+        "02-plates.webp": "A plate of ravioli passed across the table to laughing guests",
+        "03-ice-tongs.webp": "A clear ice cube lifted with tongs into a guest's drink, with another cube served on a plate",
+        "04-menu.webp": "The supper club menu on the table, opening with a spicy margarita made with chilli and lime Nice Cubes",
+        "05-kitchen.webp": "Ravioli with burnt chilli butter on the pass, with the chef at work in the kitchen behind"
+      },
+      "home_photos": [
+        "04-menu.webp",
+        "03-ice-tongs.webp",
+        "05-kitchen.webp"
       ]
     }
   ]

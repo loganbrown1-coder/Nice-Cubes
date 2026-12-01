@@ -136,6 +136,36 @@ def parse_event(raw):
     return ev
 
 
+def image_size(path):
+    """(width, height) of a WebP, JPEG or PNG, read from the file header. None if unknown."""
+    b = path.read_bytes()
+    try:
+        if b[:4] == b'RIFF' and b[8:12] == b'WEBP':
+            kind = b[12:16]
+            if kind == b'VP8 ':
+                return int.from_bytes(b[26:28], 'little') & 0x3FFF, int.from_bytes(b[28:30], 'little') & 0x3FFF
+            if kind == b'VP8L':
+                bits = int.from_bytes(b[21:25], 'little')
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if kind == b'VP8X':
+                return int.from_bytes(b[24:27], 'little') + 1, int.from_bytes(b[27:30], 'little') + 1
+        if b[:8] == b'\x89PNG\r\n\x1a\n':
+            return int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')
+        if b[:2] == b'\xff\xd8':
+            i = 2
+            while i < len(b) - 9:
+                if b[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = b[i + 1]
+                if marker in (0xC0, 0xC1, 0xC2):
+                    return int.from_bytes(b[i + 7:i + 9], 'big'), int.from_bytes(b[i + 5:i + 7], 'big')
+                i += 2 + int.from_bytes(b[i + 2:i + 4], 'big')
+    except (IndexError, ValueError):
+        pass
+    return None
+
+
 def event_photos(ev):
     folder = ROOT / 'images' / 'events' / ev['id']
     if not folder.is_dir():
@@ -143,7 +173,7 @@ def event_photos(ev):
     files = sorted(f for f in folder.iterdir() if f.suffix.lower() in PHOTO_EXTS and not f.name.startswith(('_', '.')))
     alts = ev.get('photo_alts', {})
     return [
-        (f"/images/events/{ev['id']}/{f.name}", alts.get(f.name) or f"{ev['title']}, photo {i}")
+        (f"/images/events/{ev['id']}/{f.name}", alts.get(f.name) or f"{ev['title']}, photo {i}", image_size(f))
         for i, f in enumerate(files, 1)
     ]
 
@@ -251,12 +281,17 @@ def recap_html(ev):
     label = esc(ev.get('label', 'Past event'))
     paras = ''.join(f'      <p class="lede">{esc(t)}</p>\n' for t in ev.get('recap', ev.get('description', [])))
     if photos:
+        def size_attrs(size):
+            return f' width="{size[0]}" height="{size[1]}"' if size else ''
         items = ''.join(
             f'        <li class="gallery__item"><button class="gallery__btn" type="button" data-full="{esc(src)}" data-alt="{esc(alt)}" '
-            f'aria-label="View photo {i} of {len(photos)} larger"><img src="{esc(src)}" alt="{esc(alt)}" loading="lazy" decoding="async"></button></li>\n'
-            for i, (src, alt) in enumerate(photos, 1)
+            f'aria-label="View photo {i} of {len(photos)} larger"><img src="{esc(src)}" alt="{esc(alt)}"{size_attrs(size)} loading="lazy" decoding="async"></button></li>\n'
+            for i, (src, alt, size) in enumerate(photos, 1)
         )
         media = f'      <ul class="gallery">\n{items}      </ul>'
+        if ev.get('banner'):
+            media = (f'      <img class="recap__cover recap__cover--above" src="{esc(ev["banner"])}" '
+                     f'alt="{esc(ev.get("banner_alt", ev["title"]))}" loading="lazy" decoding="async">\n') + media
     elif ev.get('banner'):
         media = f'      <img class="recap__cover" src="{esc(ev["banner"])}" alt="{esc(ev.get("banner_alt", ev["title"]))}" loading="lazy" decoding="async">'
     else:
@@ -271,6 +306,40 @@ def recap_html(ev):
 {media}
     </div>
   </article>"""
+
+
+def last_event_block(past):
+    """Home page strip: a few of the latest past event's photos (its home_photos), linking to Events."""
+    for ev in past:
+        wanted = ev.get('home_photos')
+        if not wanted:
+            continue
+        by_name = {src.rsplit('/', 1)[1]: (src, alt, size) for src, alt, size in event_photos(ev)}
+        shots = [by_name[n] for n in wanted if n in by_name]
+        if not shots:
+            continue
+        items = ''
+        for src, alt, size in shots:
+            ar = f'{size[0] / size[1]:.3f}' if size else '1.333'
+            dims = f' width="{size[0]}" height="{size[1]}"' if size else ''
+            items += f'        <li class="last-event__item" style="--ar:{ar}"><img src="{esc(src)}" alt="{esc(alt)}"{dims} loading="lazy" decoding="async"></li>\n'
+        title = ev['title'].rstrip('.')
+        return f"""<!-- last-event:start -->
+  <section class="last-event" aria-labelledby="last-event-title">
+    <div class="last-event__inner">
+      <div class="last-event__head">
+        <div>
+          <p class="eyebrow">Our last event</p>
+          <h2 class="h2" id="last-event-title">{esc(title)}.</h2>
+        </div>
+        <a class="btn btn--outline" href="/events/#{esc(ev['id'])}">See the photos</a>
+      </div>
+      <ul class="last-event__strip" tabindex="0" aria-label="Photos from {esc(title)}">
+{items}      </ul>
+    </div>
+  </section>
+  <!-- last-event:end -->"""
+    return '<!-- last-event:start -->\n  <!-- last-event:end -->'
 
 
 def events_block(now=None):
@@ -307,25 +376,28 @@ def events_block(now=None):
         out += ['  ' + recap_html(e) for e in past]
         out.append('    </section>')
     out.append('<!-- events:end -->')
-    return '\n'.join(out), upcoming
+    return '\n'.join(out), upcoming, last_event_block(past)
 
 
 META_RE = re.compile(r'<!-- meta:start -->.*?<!-- meta:end -->', re.S)
 CAP_RE = re.compile(r'(<span class="member-cap">)\d+(</span>)')
 ANNOUNCE_RE = re.compile(r'<!-- announce:start -->.*?<!-- announce:end -->', re.S)
 EVENTS_RE = re.compile(r'<!-- events:start -->.*?<!-- events:end -->', re.S)
+LAST_EVENT_RE = re.compile(r'<!-- last-event:start -->.*?<!-- last-event:end -->', re.S)
 
 source = (ROOT / 'index.html').read_text(encoding='utf-8')
 assert META_RE.search(source), 'index.html is missing its meta:start / meta:end markers'
 assert CAP_RE.search(source), 'index.html is missing its <span class="member-cap">...</span>'
 assert ANNOUNCE_RE.search(source), 'index.html is missing its announce:start / announce:end markers'
 assert EVENTS_RE.search(source), 'index.html is missing its events:start / events:end markers'
+assert LAST_EVENT_RE.search(source), 'index.html is missing its last-event:start / last-event:end markers'
 
 # 1. index.html keeps the home meta, and always shows the current MEMBER_CAP and announcement bar
 home = META_RE.sub(lambda m: meta_block(PAGES['home']), source, count=1)
 home = ANNOUNCE_RE.sub(lambda m: announce_block(), home, count=1)
-events_html, upcoming_events = events_block()
+events_html, upcoming_events, last_event_html = events_block()
 home = EVENTS_RE.sub(lambda m: events_html, home, count=1)
+home = LAST_EVENT_RE.sub(lambda m: last_event_html, home, count=1)
 if upcoming_events:
     nxt = upcoming_events[0]
     when = f"{short_date(nxt['start_dt'])}, {nxt['venue']}, {nxt['address']}" if nxt['start_dt'] else 'details coming soon'
