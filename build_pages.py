@@ -128,8 +128,11 @@ def clock(d):
 
 def parse_event(raw):
     ev = dict(raw)
-    ev['start_dt'] = dt.datetime.fromisoformat(raw['start']).replace(tzinfo=LONDON)
-    ev['end_dt'] = dt.datetime.fromisoformat(raw.get('end') or raw['start']).replace(tzinfo=LONDON)
+    if raw.get('start'):
+        ev['start_dt'] = dt.datetime.fromisoformat(raw['start']).replace(tzinfo=LONDON)
+        ev['end_dt'] = dt.datetime.fromisoformat(raw.get('end') or raw['start']).replace(tzinfo=LONDON)
+    else:
+        ev['start_dt'] = ev['end_dt'] = None
     return ev
 
 
@@ -151,8 +154,16 @@ def badge_attrs(ev):
 
 def upcoming_html(ev):
     d, e = ev['start_dt'], ev['end_dt']
-    when = f'{clock(d)} to {clock(e)}'
-    place = f"{esc(ev['venue'])}, {esc(ev['address'])}".replace(' E5 0QJ', ' E5&nbsp;0QJ')
+    when = f'{clock(d)} to {clock(e)}' if d else ''
+    if ev.get('venue'):
+        place = f"{esc(ev['venue'])}, {esc(ev['address'])}".replace(' E5 0QJ', ' E5&nbsp;0QJ')
+    else:
+        place = 'To be announced'
+    date_text = long_date(d) if d else 'To be announced'
+    time_row = f'          <li><span class="event__meta-label">Time</span>{when}</li>\n' if d else ''
+    card_when = f'{short_date(d)} &middot; {when}' if d else 'Date to be announced'
+    card_place = place if ev.get('venue') else 'Location to be announced'
+    data_end = f' data-end="{e.isoformat()}"' if e else ''
     tickets = ev.get('tickets_url')
     title = ev['title'].rstrip('.')
     banner = ''
@@ -169,25 +180,26 @@ def upcoming_html(ev):
     label = esc(ev.get('label', 'Event'))
     if tickets:
         body_btn = f'<a class="btn btn--accent btn--lg" href="{esc(tickets)}" target="_blank" rel="noopener">Get Tickets</a>'
-        card_btn = f'<a class="btn btn--dark btn--block" href="{esc(tickets)}" target="_blank" rel="noopener">Buy Tickets</a>'
+        card_btn = f'<a class="btn btn--accent btn--block" href="{esc(tickets)}" target="_blank" rel="noopener">Buy Tickets</a>'
         note = '\n          <div class="event__card-note">Tickets &amp; booking handled securely by Ticket&nbsp;Tailor.</div>'
         view_btn = f'<a class="btn btn--outline" href="{esc(tickets)}" target="_blank" rel="noopener">View the event page</a>'
         view_btn_light = f'<a class="btn btn--outline-light btn--block" href="{esc(tickets)}" target="_blank" rel="noopener">View the event page</a>'
     else:
-        body_btn = '<a class="btn btn--accent btn--lg" href="/#join">Join the list for tickets</a>'
-        card_btn = '<a class="btn btn--dark btn--block" href="/#join">Join the list for tickets</a>'
-        note = '\n          <div class="event__card-note">Tickets are not on sale yet. Join the list and we will tell you first.</div>'
+        join_text = 'Join the list for tickets' if d else 'Join the list to hear first'
+        body_btn = f'<a class="btn btn--accent btn--lg" href="/#join">{join_text}</a>'
+        card_btn = f'<a class="btn btn--accent btn--block" href="/#join">{join_text}</a>'
+        note_text = 'Tickets are not on sale yet. Join the list and we will tell you first.' if d else 'More details coming soon. Join the list and we will tell you first.'
+        note = f'\n          <div class="event__card-note">{note_text}</div>'
         view_btn = view_btn_light = ''
-    return f"""<article class="event" id="{esc(ev['id'])}" data-end="{e.isoformat()}"{badge_attrs(ev)}>
+    return f"""<article class="event" id="{esc(ev['id'])}"{data_end}{badge_attrs(ev)}>
 {banner}    <div class="event__layout">
       <div class="event__body">
         <p class="eyebrow">{label} <span class="event__members-badge">Members only</span></p>
         <h3 class="display display--event">{esc(title)}.</h3>
 {tagline}
         <ul class="event__meta">
-          <li><span class="event__meta-label">Date</span>{long_date(d)}</li>
-          <li><span class="event__meta-label">Time</span>{when}</li>
-          <li><span class="event__meta-label">Location</span>{place}</li>
+          <li><span class="event__meta-label">Date</span>{date_text}</li>
+{time_row}          <li><span class="event__meta-label">Location</span>{place}</li>
         </ul>
 
 {paras}{cue}
@@ -213,8 +225,8 @@ def upcoming_html(ev):
 
       <aside class="event__card">
         <div class="event__card-title">{esc(title)}</div>
-        <div class="event__card-row">{short_date(d)} &middot; {when}</div>
-        <div class="event__card-row">{place}</div>
+        <div class="event__card-row">{card_when}</div>
+        <div class="event__card-row">{card_place}</div>
         <div class="event__tickets">
           {card_btn}{note}
         </div>
@@ -265,8 +277,10 @@ def events_block(now=None):
     data = json.loads((ROOT / 'events.json').read_text(encoding='utf-8'))
     now = now or dt.datetime.now(LONDON)
     events = [parse_event(e) for e in data['events']]
-    upcoming = sorted((e for e in events if e['end_dt'] >= now), key=lambda e: e['start_dt'])
-    past = sorted((e for e in events if e['end_dt'] < now), key=lambda e: e['start_dt'], reverse=True)
+    upcoming = sorted((e for e in events if e['end_dt'] is None or e['end_dt'] >= now),
+                      key=lambda e: (e['start_dt'] is None, e['start_dt'] or now))
+    past = sorted((e for e in events if e['end_dt'] is not None and e['end_dt'] < now),
+                  key=lambda e: e['start_dt'], reverse=True)
 
     out = ['<!-- events:start -->', '    <header class="events__head">',
            '      <p class="eyebrow">Nice Cubes events</p>',
@@ -314,8 +328,9 @@ events_html, upcoming_events = events_block()
 home = EVENTS_RE.sub(lambda m: events_html, home, count=1)
 if upcoming_events:
     nxt = upcoming_events[0]
+    when = f"{short_date(nxt['start_dt'])}, {nxt['venue']}, {nxt['address']}" if nxt['start_dt'] else 'details coming soon'
     PAGES['events']['description'] = (
-        f"Next up: {nxt['title']}, {short_date(nxt['start_dt'])}, {nxt['venue']}, {nxt['address']}. "
+        f"Next up: {nxt['title']}, {when}. "
         'Nice Cubes suppers and events in London, and photos from past events.'
     )
 home = CAP_RE.sub(rf'\g<1>{MEMBER_CAP}\g<2>', home)

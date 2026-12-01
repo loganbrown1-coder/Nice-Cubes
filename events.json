@@ -2,6 +2,19 @@
   "intro": "Good drinks. Better ice. Here is what is coming up, and what you missed.",
   "events": [
     {
+      "id": "drinks-party",
+      "title": "A Nice Cubes Drinks Party",
+      "label": "Next up",
+      "tagline": "Good drinks. Better ice.",
+      "members_only": false,
+      "sold_out": false,
+      "tickets_url": "",
+      "description": [
+        "Our next event is a drinks party. More details coming soon.",
+        "Join the list and you’ll be first to hear when the date and tickets are announced."
+      ]
+    },
+    {
       "id": "supper-oct-2026",
       "title": "A Nice Cubes Supper",
       "label": "First launch event",
