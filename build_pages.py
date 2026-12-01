@@ -36,7 +36,7 @@ PAGES = {
     'buy': dict(
         path='/buy/', folder='buy',
         title='Buy Nice Cubes | Coming soon',
-        description="Your cubes are still freezing. Nice Cubes isn't for sale just yet, but join the waitlist and we'll email you the moment Chilli Lime is ready to order.",
+        description="Your cubes are still freezing. Nice Cubes isn't for sale just yet, but join the waitlist and we'll email you the moment Chilli & Lime is ready to order.",
         image='/images/og-home.jpg',
     ),
     'events': dict(
