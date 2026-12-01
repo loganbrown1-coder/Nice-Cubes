@@ -202,7 +202,7 @@ const PAGE_PATH = { buy: '/buy/', events: '/events/', apply: '/become-a-member/'
 const PAGE_TITLE = {
   home: 'Nice Cubes | Ice is an ingredient.',
   buy: 'Buy Nice Cubes | Coming soon',
-  events: 'A Nice Cubes Supper | 3rd October, East London',
+  events: 'Events | Nice Cubes',
   apply: 'Become a member | Nice Cubes',
   privacy: 'Privacy policy | Nice Cubes',
 };
@@ -222,9 +222,9 @@ function route() {
   document.title = PAGE_TITLE[page || 'home'];
   if (!buyLink) setNavOpen(false);
 
-  if (!page && location.hash === '#join') {
-    const target = document.getElementById('join');
-    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  const hashTarget = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (hashTarget && !hashTarget.closest('[hidden]')) {
+    hashTarget.scrollIntoView({ behavior: 'smooth' });
   } else {
     window.scrollTo(0, 0);
   }
@@ -689,6 +689,65 @@ applyForm.addEventListener('submit', async (e) => {
   }
 });
 
+// --- Events ---
+// An upcoming event whose end time has passed stops selling tickets straight away, even if the
+// site has not been rebuilt since (build_pages.py moves it to Past events on the next build).
+document.querySelectorAll('.event[data-end]').forEach((ev) => {
+  if (Date.parse(ev.dataset.end) < Date.now()) ev.setAttribute('data-ended', '');
+});
+
+// Photo viewer: click a photo in a past event to see it large; arrows, swipe and Escape work.
+const lightbox = document.getElementById('lightbox');
+if (lightbox && typeof lightbox.showModal === 'function') {
+  const lbImg = lightbox.querySelector('.lightbox__img');
+  const lbCap = lightbox.querySelector('.lightbox__cap');
+  let lbItems = [];
+  let lbIndex = 0;
+
+  const lbShow = (i) => {
+    lbIndex = (i + lbItems.length) % lbItems.length;
+    const b = lbItems[lbIndex];
+    lbImg.src = b.dataset.full;
+    lbImg.alt = b.dataset.alt || '';
+    lbCap.textContent = lbItems.length > 1 ? `${lbIndex + 1} of ${lbItems.length}` : '';
+    [lbIndex - 1, lbIndex + 1].forEach((n) => {
+      const nb = lbItems[(n + lbItems.length) % lbItems.length];
+      if (nb) new Image().src = nb.dataset.full;
+    });
+  };
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.gallery__btn');
+    if (!btn) return;
+    lbItems = [...btn.closest('.gallery').querySelectorAll('.gallery__btn')];
+    lightbox.classList.toggle('is-single', lbItems.length < 2);
+    lbShow(lbItems.indexOf(btn));
+    lightbox.showModal();
+  });
+
+  lightbox.querySelector('.lightbox__close').addEventListener('click', () => lightbox.close());
+  lightbox.querySelector('.lightbox__prev').addEventListener('click', () => lbShow(lbIndex - 1));
+  lightbox.querySelector('.lightbox__next').addEventListener('click', () => lbShow(lbIndex + 1));
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.close();
+  });
+  lightbox.addEventListener('keydown', (e) => {
+    if (lbItems.length < 2) return;
+    if (e.key === 'ArrowLeft') lbShow(lbIndex - 1);
+    if (e.key === 'ArrowRight') lbShow(lbIndex + 1);
+  });
+  lightbox.addEventListener('close', () => lbImg.removeAttribute('src'));
+
+  let swipeX = null;
+  lightbox.addEventListener('touchstart', (e) => { swipeX = e.touches[0].clientX; }, { passive: true });
+  lightbox.addEventListener('touchend', (e) => {
+    if (swipeX === null || lbItems.length < 2) return;
+    const dx = e.changedTouches[0].clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) > 50) lbShow(lbIndex + (dx < 0 ? 1 : -1));
+  });
+}
+
 // Scroll reveal: adds .reveal up front then .is-visible the first time each element scrolls
 // into view (once each). Skipped entirely for reduced motion or missing IntersectionObserver
 // support, and for a page where JS never runs, so elements just show in their normal state.
@@ -718,5 +777,5 @@ applyForm.addEventListener('submit', async (e) => {
   initScrollReveal(document.querySelectorAll('.flavour-card'));
   initScrollReveal(document.querySelectorAll('.principles li'));
   initScrollReveal(document.querySelectorAll('.member-teaser__inner'));
-  initScrollReveal(document.querySelectorAll('#past-events .dropzone'));
+  initScrollReveal(document.querySelectorAll('.gallery__item'));
 })();

@@ -1,0 +1,28 @@
+{
+  "intro": "Good drinks. Better ice. Here is what is coming up, and what you missed.",
+  "events": [
+    {
+      "id": "supper-oct-2026",
+      "title": "A Nice Cubes Supper",
+      "label": "First launch event",
+      "tagline": "Good drinks. Better ice.",
+      "start": "2026-10-03T18:30",
+      "end": "2026-10-03T23:00",
+      "venue": "Palm 2, Lower Clapton Rd",
+      "address": "East London E5 0QJ",
+      "members_only": false,
+      "sold_out": true,
+      "tickets_url": "https://www.tickettailor.com/events/nicecubes/2355567",
+      "banner": "/images/supper-club-banner.webp",
+      "banner_alt": "Nice Cubes Supper Club poster. Food by Oliver Wilson, 3rd October, 6:30 to 11pm, East London. Good drinks, better ice. Seasonal fine dining. A space worth saving.",
+      "description": [
+        "An evening of amazing food, quality drinks and fabulous ice. We’re bringing Nice Cubes to the world for an intimate supper, with food by Oliver Wilson and friends.",
+        "Expect a seasonal menu, long-table dining, carefully made drinks, flavoured ice, and a room full of nice people."
+      ],
+      "cue": "Come playful. Bring a little spice.",
+      "recap": [
+        "Our first launch event: an intimate supper at Palm 2 in East London, with food by Oliver Wilson and friends, carefully made drinks, flavoured ice and a room full of nice people."
+      ]
+    }
+  ]
+}
