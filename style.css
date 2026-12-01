@@ -983,10 +983,69 @@ img { max-width: 100%; display: block; }
 }
 
 /* Events */
-.events { padding: clamp(3rem, 7vw, 5rem) clamp(1.25rem, 4vw, 3rem); }
-.events__inner { max-width: var(--maxw); margin: 0 auto; }
-.events__head { margin-bottom: clamp(2.5rem, 6vw, 4rem); }
-.events__head .lede { max-width: 52ch; }
+.events__inner { max-width: var(--maxw); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 4vw, 3rem) clamp(3rem, 7vw, 5rem); }
+.events-hero { position: relative; overflow: hidden; }
+.events-hero__inner {
+  position: relative;
+  z-index: 2;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 5rem) clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4rem);
+}
+.events-hero .lede { max-width: 52ch; }
+.events-hero:not(.events-hero--video) .events-hero__inner { padding-bottom: 0; }
+
+/* Events header with the supper footage playing behind it (two portrait clips side by side). Each
+   clip is muted, loops, and only plays while on screen (script.js); without playback it is a still. */
+.events-hero--video {
+  min-height: clamp(400px, 64vh, 640px);
+  display: flex;
+  align-items: flex-end;
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.events-hero--video .events-hero__inner { width: 100%; }
+.events-hero__videos { position: absolute; inset: 0; display: flex; }
+.events-hero__video {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+}
+.events-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(15, 14, 13, 0.5) 0%, rgba(15, 14, 13, 0.22) 38%, rgba(15, 14, 13, 0.82) 100%);
+}
+.events-hero__toggle {
+  position: absolute;
+  right: clamp(1rem, 3vw, 1.5rem);
+  bottom: clamp(1rem, 3vw, 1.5rem);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(240, 237, 227, 0.55);
+  border-radius: 50%;
+  background: rgba(15, 14, 13, 0.5);
+  color: var(--cream);
+  cursor: pointer;
+}
+.events-hero__toggle[hidden] { display: none; }
+.events-hero__toggle:hover { background: rgba(240, 237, 227, 0.2); }
+.events-hero__toggle:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+.events-hero__icon { width: 20px; height: 20px; }
+.events-hero__icon--play { display: none; }
+.events-hero__toggle[aria-pressed="true"] .events-hero__icon--pause { display: none; }
+.events-hero__toggle[aria-pressed="true"] .events-hero__icon--play { display: block; }
+.events-hero--video .eyebrow { color: var(--ice); }
+.events-hero--video .display { color: var(--cream); }
+.events-hero--video .lede { color: var(--on-dark); }
 .events__title { margin: 0 0 clamp(1.5rem, 4vw, 2.5rem); }
 .event, .recap { scroll-margin-top: 6rem; }
 .event { margin-bottom: clamp(3rem, 7vw, 5rem); }

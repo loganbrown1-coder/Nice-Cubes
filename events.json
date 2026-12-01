@@ -49,5 +49,15 @@
         "05-kitchen.webp"
       ]
     }
+  ],
+  "backdrop": [
+    {
+      "video": "/videos/supper-table-1.mp4",
+      "poster": "/videos/supper-table-1.webp"
+    },
+    {
+      "video": "/videos/supper-table-2.mp4",
+      "poster": "/videos/supper-table-2.webp"
+    }
   ]
 }

@@ -342,6 +342,12 @@ def last_event_block(past):
     return '<!-- last-event:start -->\n  <!-- last-event:end -->'
 
 
+def defer_video_posters(block):
+    """Pages other than /events/ keep the backdrop video posters out of their first load; script.js
+    puts them back (data-poster -> poster) the moment the Events page is opened."""
+    return re.sub(r'(<video\b[^>]*?)\sposter="', r'\1 data-poster="', block)
+
+
 def events_block(now=None):
     data = json.loads((ROOT / 'events.json').read_text(encoding='utf-8'))
     now = now or dt.datetime.now(LONDON)
@@ -351,11 +357,27 @@ def events_block(now=None):
     past = sorted((e for e in events if e['end_dt'] is not None and e['end_dt'] < now),
                   key=lambda e: e['start_dt'], reverse=True)
 
-    out = ['<!-- events:start -->', '    <header class="events__head">',
+    backdrop = data.get('backdrop', [])
+    videos = ''.join(
+        f'      <video class="events-hero__video" data-bg-video muted loop playsinline preload="none" '
+        f'disablepictureinpicture disableremoteplayback tabindex="-1" poster="{esc(v["poster"])}">'
+        f'<source src="{esc(v["video"])}" type="video/mp4"></video>\n'
+        for v in backdrop
+    )
+    video_layers = (f'    <div class="events-hero__videos" aria-hidden="true">\n{videos}    </div>\n'
+                    '    <div class="events-hero__scrim"></div>\n'
+                    '    <button class="events-hero__toggle" type="button" aria-pressed="false" aria-label="Pause background video">\n'
+                    '      <svg class="events-hero__icon events-hero__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>\n'
+                    '      <svg class="events-hero__icon events-hero__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>\n'
+                    '    </button>\n') if backdrop else ''
+    out = ['<!-- events:start -->',
+           f'  <header class="events-hero{" events-hero--video" if backdrop else ""}">',
+           video_layers + '    <div class="events-hero__inner">',
            '      <p class="eyebrow">Nice Cubes events</p>',
            '      <h1 class="display display--event">Events.</h1>',
            f'      <p class="lede">{esc(data.get("intro", ""))}</p>',
-           '    </header>', '',
+           '    </div>', '  </header>', '',
+           '  <div class="events__inner">', '',
            '    <section class="events__upcoming" aria-labelledby="upcoming-title">',
            '      <h2 class="h2 events__title" id="upcoming-title">Coming up</h2>']
     if upcoming:
@@ -375,6 +397,7 @@ def events_block(now=None):
                 '      <h2 class="h2 events__title" id="past-title">Past events</h2>']
         out += ['  ' + recap_html(e) for e in past]
         out.append('    </section>')
+    out.append('  </div>')
     out.append('<!-- events:end -->')
     return '\n'.join(out), upcoming, last_event_block(past)
 
@@ -396,7 +419,7 @@ assert LAST_EVENT_RE.search(source), 'index.html is missing its last-event:start
 home = META_RE.sub(lambda m: meta_block(PAGES['home']), source, count=1)
 home = ANNOUNCE_RE.sub(lambda m: announce_block(), home, count=1)
 events_html, upcoming_events, last_event_html = events_block()
-home = EVENTS_RE.sub(lambda m: events_html, home, count=1)
+home = EVENTS_RE.sub(lambda m: defer_video_posters(events_html), home, count=1)
 home = LAST_EVENT_RE.sub(lambda m: last_event_html, home, count=1)
 if upcoming_events:
     nxt = upcoming_events[0]
@@ -412,6 +435,8 @@ home = CAP_RE.sub(rf'\g<1>{MEMBER_CAP}\g<2>', home)
 for key in ('buy', 'events', 'apply', 'privacy'):
     p = PAGES[key]
     page = META_RE.sub(lambda m: meta_block(p), home, count=1)
+    if key == 'events':
+        page = EVENTS_RE.sub(lambda m: events_html, page, count=1)
     page, n = re.subn(r'<div id="page-home">', '<div id="page-home" hidden>', page, count=1)
     assert n == 1
     page, n = re.subn(r'(<section[^>]*id="page-%s"[^>]*?) hidden>' % key, r'\1>', page, count=1)

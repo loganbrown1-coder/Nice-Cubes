@@ -212,8 +212,17 @@ function pageFromPath() {
   return PAGES.find((p) => PAGE_PATH[p] === `/${segment}/`) || null;
 }
 
+// The Events backdrop videos keep their poster frames out of other pages' first load.
+function hydrateEventsMedia() {
+  document.querySelectorAll('#page-events [data-poster]').forEach((v) => {
+    v.poster = v.dataset.poster;
+    v.removeAttribute('data-poster');
+  });
+}
+
 function route() {
   const page = pageFromPath();
+  if (page === 'events') hydrateEventsMedia();
 
   document.getElementById('page-home').hidden = !!page;
   PAGES.forEach((p) => {
@@ -747,6 +756,50 @@ if (lightbox && typeof lightbox.showModal === 'function') {
     if (Math.abs(dx) > 50) lbShow(lbIndex + (dx < 0 ? 1 : -1));
   });
 }
+
+// Background videos: muted loops that only play while they are on screen, with a pause button for
+// anyone who wants them still. They stay as a still image for reduced motion, data saver and very
+// slow connections (the poster frame shows instead, and the button is hidden).
+(function () {
+  const videos = [...document.querySelectorAll('[data-bg-video]')];
+  const toggle = document.querySelector('.events-hero__toggle');
+  if (!videos.length || !('IntersectionObserver' in window)) return;
+  const conn = navigator.connection || {};
+  const stayStill =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches || conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+  if (stayStill) {
+    if (toggle) toggle.hidden = true;
+    return;
+  }
+
+  const onScreen = new Set();
+  let userPaused = false;
+  const sync = () => {
+    videos.forEach((v) => {
+      if (onScreen.has(v) && !userPaused && !document.hidden) v.play().catch(() => {});
+      else v.pause();
+    });
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => (entry.isIntersecting ? onScreen.add(entry.target) : onScreen.delete(entry.target)));
+      sync();
+    },
+    { threshold: 0.2 }
+  );
+  videos.forEach((v) => observer.observe(v));
+  document.addEventListener('visibilitychange', sync);
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      toggle.setAttribute('aria-pressed', String(userPaused));
+      toggle.setAttribute('aria-label', userPaused ? 'Play background video' : 'Pause background video');
+      sync();
+    });
+  }
+})();
 
 // Scroll reveal: adds .reveal up front then .is-visible the first time each element scrolls
 // into view (once each). Skipped entirely for reduced motion or missing IntersectionObserver
