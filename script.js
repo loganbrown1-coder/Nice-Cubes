@@ -280,16 +280,41 @@ function playBuySign(link, done) {
   }, BUY_SWAP_MS + BUY_SIGN_HOLD_MS);
 }
 
+// Full-screen flourishes played on the Events and Become a Member buttons. Each one swaps the page
+// part way through (swapMs) and clears itself at totalMs; starting one cancels the other.
+function makeOverlay(el, swapMs, totalMs) {
+  let swapTimer = null;
+  let endTimer = null;
+  const stop = () => {
+    clearTimeout(swapTimer);
+    clearTimeout(endTimer);
+    swapTimer = null;
+    endTimer = null;
+    el.classList.remove('is-playing');
+  };
+  return {
+    stop,
+    pending: () => swapTimer !== null,
+    play(done) {
+      stop();
+      void el.offsetWidth;
+      el.classList.add('is-playing');
+      swapTimer = setTimeout(() => {
+        swapTimer = null;
+        done();
+      }, swapMs);
+      endTimer = setTimeout(stop, totalMs);
+    },
+  };
+}
+
 // Events button: two hands clink glasses across the screen, the page swaps at the moment of
 // contact, then the hands leave. The photos load quietly after the page does (or the moment the
 // button is hovered), and if they are not ready by the click the page just changes as normal.
-const CLINK_SWAP_MS = 480;
-const CLINK_TOTAL_MS = 1900;
 const clinkEl = document.getElementById('clink');
 const clinkImgs = clinkEl ? [...clinkEl.querySelectorAll('img[data-src]')] : [];
 const eventsNavLink = document.querySelector('.nav__events');
-let clinkSwapTimer = null;
-let clinkEndTimer = null;
+const clink = clinkEl ? makeOverlay(clinkEl, 480, 1900) : null;
 
 function loadClinkImages() {
   clinkImgs.forEach((img) => {
@@ -301,29 +326,16 @@ function clinkReady() {
   return clinkImgs.length > 0 && clinkImgs.every((img) => img.complete && img.naturalWidth > 0);
 }
 
-function stopClink() {
-  clearTimeout(clinkSwapTimer);
-  clearTimeout(clinkEndTimer);
-  clinkSwapTimer = null;
-  clinkEndTimer = null;
-  if (clinkEl) clinkEl.classList.remove('is-playing');
-}
-
-function playClink(done) {
-  stopClink();
-  void clinkEl.offsetWidth;
-  clinkEl.classList.add('is-playing');
-  clinkSwapTimer = setTimeout(() => {
-    clinkSwapTimer = null;
-    done();
-  }, CLINK_SWAP_MS);
-  clinkEndTimer = setTimeout(stopClink, CLINK_TOTAL_MS);
-}
-
 if (clinkEl && eventsNavLink) {
   window.addEventListener('load', () => setTimeout(loadClinkImages, 1500));
   ['pointerenter', 'focus', 'touchstart'].forEach((ev) => eventsNavLink.addEventListener(ev, loadClinkImages, { passive: true }));
 }
+
+// Become a Member button: a member card drops in, spins face up, gets stamped MEMBERS ONLY, and the
+// page swaps under it. Pure CSS and SVG, so there is nothing to preload.
+const memberEl = document.getElementById('mdrop');
+const memberNavLink = document.querySelector('.nav__member');
+const memberDrop = memberEl ? makeOverlay(memberEl, 900, 2200) : null;
 
 function goTo(target) {
   if (target !== location.pathname + location.search + location.hash) history.pushState({}, '', target);
@@ -348,9 +360,13 @@ document.addEventListener('click', (e) => {
     if (link === buyLink) return;
     resetBuySign();
   }
-  if (clinkSwapTimer) {
+  if (clink && clink.pending()) {
     if (link === eventsNavLink) return;
-    stopClink();
+    clink.stop();
+  }
+  if (memberDrop && memberDrop.pending()) {
+    if (link === memberNavLink) return;
+    memberDrop.stop();
   }
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -361,9 +377,17 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  const animateClink = link === eventsNavLink && pageFromPath() !== 'events' && !reduceMotion && clinkReady();
+  const animateClink = clink && link === eventsNavLink && pageFromPath() !== 'events' && !reduceMotion && clinkReady();
   if (animateClink) {
-    playClink(() => goTo(target));
+    if (memberDrop) memberDrop.stop();
+    clink.play(() => goTo(target));
+    return;
+  }
+
+  const animateMember = memberDrop && link === memberNavLink && pageFromPath() !== 'apply' && !reduceMotion;
+  if (animateMember) {
+    if (clink) clink.stop();
+    memberDrop.play(() => goTo(target));
     return;
   }
 
@@ -372,7 +396,8 @@ document.addEventListener('click', (e) => {
 
 window.addEventListener('popstate', () => {
   if (buySwapTimer) resetBuySign();
-  if (clinkSwapTimer) stopClink();
+  if (clink && clink.pending()) clink.stop();
+  if (memberDrop && memberDrop.pending()) memberDrop.stop();
   route();
 });
 route();
