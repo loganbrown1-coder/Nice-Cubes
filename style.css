@@ -254,6 +254,18 @@ img { max-width: 100%; display: block; }
 .nav__buy.is-striking .nav__strike { animation: nav-strike 0.42s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
 .nav__buy.is-striking .nav__sign { animation: nav-sign-drop 0.6s ease-out 0.38s both; }
 
+.nav__buy.is-leaving .nav__label { opacity: 1; }
+.nav__buy.is-leaving .nav__strike { animation: nav-strike-out 0.35s ease-in forwards; }
+.nav__buy.is-leaving .nav__sign { animation: nav-sign-lift 0.35s ease-in both; }
+
+@keyframes nav-strike-out {
+  from { opacity: 1; transform: rotate(-2deg) scaleX(1); }
+  to { opacity: 0; transform: rotate(-2deg) scaleX(1); }
+}
+@keyframes nav-sign-lift {
+  from { opacity: 1; transform: perspective(500px) rotateX(0); }
+  to { opacity: 1; transform: perspective(500px) rotateX(-90deg); }
+}
 @keyframes nav-strike {
   from { transform: rotate(-2deg) scaleX(0); }
   to { transform: rotate(-2deg) scaleX(1); }

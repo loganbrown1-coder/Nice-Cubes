@@ -220,7 +220,7 @@ function route() {
     document.getElementById(`page-${p}`).hidden = p !== page;
   });
   document.title = PAGE_TITLE[page || 'home'];
-  setNavOpen(false);
+  if (!buyLink) setNavOpen(false);
 
   if (!page && location.hash === '#join') {
     const target = document.getElementById('join');
@@ -243,24 +243,41 @@ window.addEventListener('hashchange', () => {
   route();
 });
 
-// Buy button: a red line strikes it through, a "Coming soon" sign folds down, then the page swaps.
-let buyTimer = null;
+// Buy button: a red line strikes it through and a "Coming soon" sign folds down. The page swaps
+// as soon as the sign has landed, and the sign (it lives in the persistent nav) stays up for
+// BUY_SIGN_HOLD_MS more, then folds away.
+const BUY_SWAP_MS = 1000;
+const BUY_SIGN_HOLD_MS = 4000;
+const BUY_LEAVE_MS = 400;
+let buySwapTimer = null;
+let buyHoldTimer = null;
 let buyLink = null;
 
-function cancelBuySign() {
-  clearTimeout(buyTimer);
-  buyTimer = null;
-  if (buyLink) buyLink.classList.remove('is-striking');
+function resetBuySign() {
+  clearTimeout(buySwapTimer);
+  clearTimeout(buyHoldTimer);
+  buySwapTimer = null;
+  buyHoldTimer = null;
+  if (buyLink) buyLink.classList.remove('is-striking', 'is-leaving');
   buyLink = null;
 }
 
 function playBuySign(link, done) {
+  resetBuySign();
+  void link.offsetWidth;
   buyLink = link;
   link.classList.add('is-striking');
-  buyTimer = setTimeout(() => {
-    cancelBuySign();
+  buySwapTimer = setTimeout(() => {
+    buySwapTimer = null;
     done();
-  }, 1300);
+  }, BUY_SWAP_MS);
+  buyHoldTimer = setTimeout(() => {
+    link.classList.add('is-leaving');
+    buyHoldTimer = setTimeout(() => {
+      resetBuySign();
+      setNavOpen(false);
+    }, BUY_LEAVE_MS);
+  }, BUY_SWAP_MS + BUY_SIGN_HOLD_MS);
 }
 
 function goTo(target) {
@@ -282,9 +299,9 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   const target = url.pathname + url.search + url.hash;
 
-  if (buyTimer) {
+  if (buySwapTimer) {
     if (link === buyLink) return;
-    cancelBuySign();
+    resetBuySign();
   }
 
   const animateBuy = link.classList.contains('nav__buy')
@@ -299,7 +316,7 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('popstate', () => {
-  cancelBuySign();
+  if (buySwapTimer) resetBuySign();
   route();
 });
 route();
