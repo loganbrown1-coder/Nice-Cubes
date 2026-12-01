@@ -998,13 +998,16 @@ img { max-width: 100%; display: block; }
 /* Events header with the supper footage playing behind it (two portrait clips side by side). Each
    clip is muted, loops, and only plays while on screen (script.js); without playback it is a still. */
 .events-hero--video {
-  min-height: clamp(400px, 64vh, 640px);
+  min-height: clamp(520px, 82vh, 800px);
   display: flex;
   align-items: flex-end;
   background: var(--ink);
   color: var(--on-dark);
 }
 .events-hero--video .events-hero__inner { width: 100%; }
+@media (max-width: 700px) {
+  .events-hero--video { min-height: 420px; }
+}
 .events-hero__videos { position: absolute; inset: 0; display: flex; }
 .events-hero__video {
   display: block;
