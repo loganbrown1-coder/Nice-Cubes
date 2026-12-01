@@ -180,7 +180,7 @@ function setNavOpen(open) {
 }
 
 navToggle.addEventListener('click', () => setNavOpen(!siteNav.classList.contains('is-open')));
-siteNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setNavOpen(false)));
+siteNav.querySelectorAll('a:not(.nav__buy)').forEach((a) => a.addEventListener('click', () => setNavOpen(false)));
 document.addEventListener('click', (e) => {
   if (siteNav.classList.contains('is-open') && !siteNav.contains(e.target)) setNavOpen(false);
 });
@@ -243,6 +243,31 @@ window.addEventListener('hashchange', () => {
   route();
 });
 
+// Buy button: a red line strikes it through, a "Coming soon" sign folds down, then the page swaps.
+let buyTimer = null;
+let buyLink = null;
+
+function cancelBuySign() {
+  clearTimeout(buyTimer);
+  buyTimer = null;
+  if (buyLink) buyLink.classList.remove('is-striking');
+  buyLink = null;
+}
+
+function playBuySign(link, done) {
+  buyLink = link;
+  link.classList.add('is-striking');
+  buyTimer = setTimeout(() => {
+    cancelBuySign();
+    done();
+  }, 1300);
+}
+
+function goTo(target) {
+  if (target !== location.pathname + location.search + location.hash) history.pushState({}, '', target);
+  route();
+}
+
 // Internal links swap pages without reloading; everything else behaves normally.
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -256,11 +281,27 @@ document.addEventListener('click', (e) => {
 
   e.preventDefault();
   const target = url.pathname + url.search + url.hash;
-  if (target !== location.pathname + location.search + location.hash) history.pushState({}, '', target);
-  route();
+
+  if (buyTimer) {
+    if (link === buyLink) return;
+    cancelBuySign();
+  }
+
+  const animateBuy = link.classList.contains('nav__buy')
+    && pageFromPath() !== 'buy'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (animateBuy) {
+    playBuySign(link, () => goTo(target));
+    return;
+  }
+
+  goTo(target);
 });
 
-window.addEventListener('popstate', route);
+window.addEventListener('popstate', () => {
+  cancelBuySign();
+  route();
+});
 route();
 
 // --- Waitlist forms -> Klaviyo ---
